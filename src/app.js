@@ -161,8 +161,7 @@ async function demoCheck() {
     if (!c.log) { S.phase = 'start'; S.startNote = 'none'; S.usb = null; S.lan = null; return; }
     for (let p = 0; p <= 100; p += 20) { working('Checking the controller (test mode)', 'Restarting it and reading its startup report…', p, false); await sleep(250); }
     S.rawLog = c.log(latestVersion());
-    log('--- test mode startup report ---
-' + S.rawLog);
+    log('--- test mode startup report ---\n' + S.rawLog);
     S.usb = D.parseBootLog(S.rawLog);
     S.lan = S.usb.started ? Demo.lan(S.usb.ip || '192.168.1.57', latestVersion()) : null;
     if (S.lan) S.lan.device = { ...S.lan.device, hostname: S.usb.hostname, fw: S.usb.fw };

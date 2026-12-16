@@ -44,10 +44,17 @@ the tool still works offline with the last version it downloaded.
 ```
 npm install
 npm start                       # if it starts as plain Node, unset ELECTRON_RUN_AS_NODE
-npm test                        # diagnosis logic
+npm test                        # syntax check of every src file, then diagnosis logic
+npm run smoke                   # starts the app for ~10 s, fails if the window does not start
 node test/fake-controller.js    # a pretend controller on this PC's LAN address
-npm run dist                    # dist/AFTERGLO-Technician-Setup-<version>.exe
+npm run dist                    # runs test + smoke first, then dist/AFTERGLO-Technician-Setup.exe
 ```
+
+`npm run dist` will not build an installer if either check fails. Plain
+`node --check src/app.js` is not enough: app.js is an ES module, and Node lets
+`--check` pass a module it cannot parse (that is how 1.3.0 shipped with a
+window that never started). `scripts/check-syntax.js` checks each file the way
+the app loads it.
 
 `src/diagnose.js` parses the firmware's serial log lines and `/api/v1` JSON.
 If a `Serial.printf` line or field in Afterglo-Fable `firmware/src/main.cpp`
