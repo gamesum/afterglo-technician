@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const dgram = require('dgram');
+const usbdriver = require('./usbdriver');
 
 // Same feed the AFTERGLO app and afterglolighting.org/firmware.html read.
 // SHARED CONTRACT: shape is { version, images: { <family>: { url, sha256, size, version } } }.
@@ -25,6 +26,9 @@ let win = null;
 let busy = false;           // a write to a controller is in progress
 let pendingPortChoice = null;
 
+// Build checks (never the installed app) run while a technician's copy may be
+// open: their own data folder, or the single-instance lock below stops them.
+if (!app.isPackaged && process.env.AG_TECH_USER_DATA) app.setPath('userData', process.env.AG_TECH_USER_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
@@ -267,6 +271,9 @@ ipcMain.handle('lan:list', () => [...lanDevices.values()]);
 ipcMain.handle('lan:query', (e, ip) => lanQuery(String(ip || '').trim()));
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.on('busy', (e, v) => { busy = !!v; });
+// No controller found: is one plugged in that Windows cannot use (no driver)?
+ipcMain.handle('usb:driver-problem', async () => usbdriver.driverAdvice(await usbdriver.queryWindows()));
+ipcMain.on('usb:open-driver-page', (e, url) => { if (usbdriver.DRIVER_PAGES.has(url)) shell.openExternal(url); });
 ipcMain.on('serial:chosen', (e, id) => {
   if (!pendingPortChoice) return;
   const { callback, ids } = pendingPortChoice;

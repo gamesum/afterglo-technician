@@ -8,7 +8,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node scripts/check-syntax.js && node --test test/diagnose.test.js",
+    "test": "node scripts/check-syntax.js && node --test test/diagnose.test.js test/usbdriver.test.js",
     "smoke": "node scripts/smoke.js",
     "predist": "npm test && npm run smoke",
     "dist": "electron-builder --win nsis --x64 --publish never"

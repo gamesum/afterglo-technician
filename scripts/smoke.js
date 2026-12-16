@@ -18,6 +18,8 @@ const shot = path.join(os.tmpdir(), 'afterglo-technician-smoke.png');
 fs.rmSync(shot, { force: true });
 const env = {
   ...process.env,
+  // Own data folder: runs even while the installed app is open, and leaves its firmware cache alone.
+  AG_TECH_USER_DATA: fs.mkdtempSync(path.join(os.tmpdir(), 'afterglo-technician-smoke-')),
   AG_TECH_SCREENSHOT: shot,
   AG_TECH_SCREENSHOT_JS: "console.log('SMOKE card=' + document.getElementById('usbCard').innerHTML.trim().length)",
 };

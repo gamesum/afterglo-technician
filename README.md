@@ -9,6 +9,9 @@ update it to the newest published firmware, and recover one that will not start.
   shows firmware version, lights-on hours, powered hours, error codes in plain
   English with what to do, LED setup and WiFi result. If the PC is on the same
   WiFi it adds signal strength, clock, schedule, power supply setting and more.
+  If no controller is found but Windows sees a controller's USB chip without a
+  driver (a new PC: CH340K shows as "USB Serial", code 28, no COM port), it says
+  so, names the chip and opens the maker's driver page (`src/usbdriver.js`).
 - **On this network**: controllers announce themselves (UDP 4210). Click one to
   see the same report without touching it. Read-only: no settings are changed.
 - **Update**: firmware only, to both app slots. Keeps all settings.
@@ -44,7 +47,7 @@ the tool still works offline with the last version it downloaded.
 ```
 npm install
 npm start                       # if it starts as plain Node, unset ELECTRON_RUN_AS_NODE
-npm test                        # syntax check of every src file, then diagnosis logic
+npm test                        # syntax check of every src file, diagnosis logic, USB driver detection
 npm run smoke                   # starts the app for ~10 s, fails if the window does not start
 node test/fake-controller.js    # a pretend controller on this PC's LAN address
 npm run dist                    # runs test + smoke first, then dist/AFTERGLO-Technician-Setup.exe

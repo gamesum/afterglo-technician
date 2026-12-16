@@ -23,6 +23,7 @@ const S = {
   latest: null,     // result of tech.latestFirmware()
   phase: 'start',   // start | result
   startNote: null,  // message shown on the start screen (no controller found, unplugged...)
+  usbAdvice: null,  // startNote 'chip': a controller's USB chip Windows cannot use (usbdriver.js)
   usb: null,        // parsed startup log of the controller on USB
   lan: null,        // network details for that same controller, when reachable
   rawLog: '',
@@ -158,7 +159,7 @@ async function demoCheck() {
   S.working = true;
   try {
     const c = Demo.CASES.find(x => x.id === S.demoCase) || Demo.CASES[0];
-    if (!c.log) { S.phase = 'start'; S.startNote = 'none'; S.usb = null; S.lan = null; return; }
+    if (!c.log) { S.phase = 'start'; S.usbAdvice = c.usbAdvice || null; S.startNote = S.usbAdvice ? 'chip' : 'none'; S.usb = null; S.lan = null; return; }
     for (let p = 0; p <= 100; p += 20) { working('Checking the controller (test mode)', 'Restarting it and reading its startup report…', p, false); await sleep(250); }
     S.rawLog = c.log(latestVersion());
     log('--- test mode startup report ---\n' + S.rawLog);
@@ -179,7 +180,12 @@ async function checkController() {
   S.working = true;
   try {
     const port = await pickPort();
-    if (!port) { S.phase = 'start'; S.startNote = 'none'; S.usb = null; S.lan = null; render(); return; }
+    if (!port) {
+      // Plugged in but no driver looks exactly like nothing plugged in: ask Windows.
+      working('Looking for the controller', 'Checking this computer’s USB ports…', null, false);
+      S.usbAdvice = await tech.usbDriverProblem().catch(() => null);
+      S.phase = 'start'; S.startNote = S.usbAdvice ? 'chip' : 'none'; S.usb = null; S.lan = null; render(); return;
+    }
     S.port = port;
     working('Checking the controller', 'Restarting it and reading its startup report (about 15 seconds)…', 0, false);
     const text = await readStartupLog(port, (pct, p) => working('Checking the controller', p.started ? 'Started. Waiting for it to join WiFi…' : 'Restarting it and reading its startup report…', pct, false));
@@ -476,13 +482,32 @@ function resultHtml(usb, lan, opts) {
     ${opts.usbNoteNoLan ? '<p class="hint">Connect this computer to the same WiFi as the controller to also see its WiFi signal, schedule and LED settings.</p>' : ''}`;
 }
 
+// The start screen's note after Check controller found nothing it can open.
+function startNoteHtml() {
+  const a = S.usbAdvice;
+  if (S.startNote === 'chip' && a && a.kind === 'driver') {
+    return `<div class="notice bad"><b>The controller is plugged in, but this computer is missing its USB driver.</b>
+      <p>Windows can see the controller’s USB chip (${esc(a.chip)}) but has no driver for it, so this app cannot talk to it. Each computer needs this once.</p>
+      <ol><li>Install the <b>${esc(a.driver)}</b> driver. It needs a Windows administrator.</li><li>Unplug the controller and plug it back in.</li><li>Press Check controller.</li></ol>
+      <button class="btn btn-ghost" id="driverBtn" type="button">Open the ${esc(a.driver)} download page</button></div>`;
+  }
+  if (S.startNote === 'chip' && a) {
+    return `<div class="notice bad"><b>Windows sees the controller but cannot use it.</b>
+      <p>Its USB chip (${esc(a.chip)}) reports a problem${a.problem ? ' (Windows code ' + esc(a.problem) + ')' : ''}.</p>
+      <ul><li>Unplug the controller, wait 5 seconds and plug it back in</li><li>Try another USB port on this computer</li><li>If it keeps happening, restart this computer</li></ul></div>`;
+  }
+  if (S.startNote === 'none') {
+    return `<div class="notice bad"><b>No controller found on USB.</b><ul><li>Push the cable in firmly at both ends</li><li>Use a data cable. Many phone-charging cables carry power only</li><li>Try another USB port on this computer</li><li>A brand-new computer may need the USB driver (CP210x or CH340). Call the office</li></ul></div>`;
+  }
+  if (S.startNote === 'unplugged') return `<div class="notice"><b>The controller was unplugged.</b> Plug in the next one and press Check controller.</div>`;
+  return '';
+}
+
 function renderUsbCard() {
   const el = $('usbCard');
   const L = S.latest;
   if (S.phase !== 'result') {
-    const note = S.startNote === 'none'
-      ? `<div class="notice bad"><b>No controller found on USB.</b><ul><li>Push the cable in firmly at both ends</li><li>Use a data cable. Many phone-charging cables carry power only</li><li>Try another USB port on this computer</li><li>A brand-new computer may need the USB driver (CP210x or CH340). Call the office</li></ul></div>`
-      : S.startNote === 'unplugged' ? `<div class="notice"><b>The controller was unplugged.</b> Plug in the next one and press Check controller.</div>` : '';
+    const note = startNoteHtml();
     el.innerHTML = `<div class="start">
       <h1>Check a controller</h1>
       <ol class="steps">
@@ -495,6 +520,8 @@ function renderUsbCard() {
       <div class="notice info">Restarting a controller clears its one-time error codes. If it is on WiFi, look at it under <b>On this network</b> first: that does not disturb it.</div>
     </div>`;
     $('checkBtn').addEventListener('click', checkController);
+    const driverBtn = $('driverBtn');
+    if (driverBtn) driverBtn.addEventListener('click', () => tech.openDriverPage(S.usbAdvice && S.usbAdvice.url));
     return;
   }
   const a = D.assess(S.usb, S.lan, latestVersion());

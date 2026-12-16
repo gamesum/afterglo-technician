@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('tech', {
   openLabels: () => ipcRenderer.send('labels:open'),
   setBusy: v => ipcRenderer.send('busy', !!v),
   choosePort: id => ipcRenderer.send('serial:chosen', id),
+  usbDriverProblem: () => ipcRenderer.invoke('usb:driver-problem'),
+  openDriverPage: url => ipcRenderer.send('usb:open-driver-page', String(url || '')),
   onLanUpdate: fn => ipcRenderer.on('lan:update', (e, list) => fn(list)),
   onChoosePort: fn => ipcRenderer.on('serial:choose', (e, list) => fn(list)),
   // The flasher compares this with the checksum the chip computes after writing.

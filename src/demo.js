@@ -21,6 +21,9 @@ export const CASES = [
   { id: 'noapp', label: 'Will not start', log: () => 'rst:0x10 (RTCWDT_RTC_RESET),boot:0x13\nflash read err, 1000\nets_main.c 371\n'.repeat(3) },
   { id: 'brownout', label: 'Power problem', log: () => 'rst:0xf (BROWNOUT_RST)\nBrownout detector was triggered\n'.repeat(2) },
   { id: 'none', label: 'Nothing plugged in', log: null },
+  // A CH340K controller on a PC without WCH's driver (same as usbdriver.js gives).
+  { id: 'nodriver', label: 'Plugged in, no USB driver', log: null,
+    usbAdvice: { kind: 'driver', chip: 'WCH CH340K', driver: 'WCH CH341SER', url: 'https://www.wch-ic.com/downloads/CH341SER_EXE.html', problem: 28, id: '1A86:7522' } },
 ];
 
 /** The healthy startup log after an update or repair to [fw]. */

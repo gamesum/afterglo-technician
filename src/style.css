@@ -48,7 +48,9 @@ body.demo .top { border-bottom-color: #D4A43A; }
 .steps li > b { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border); color: var(--gold); display: grid; place-items: center; font-size: .85rem; }
 .notice { margin-top: 18px; padding: 14px 16px; border-radius: 10px; background: var(--bg3); border-left: 4px solid var(--warn); font-size: .92rem; }
 .notice.bad { border-left-color: var(--bad); } .notice.info { border-left-color: var(--info); }
-.notice ul { margin: 6px 0 0 18px; color: var(--muted); }
+.notice ul, .notice ol { margin: 6px 0 0 18px; color: var(--muted); }
+.notice p { margin-top: 6px; color: var(--muted); }
+.notice .btn { margin-top: 12px; }
 
 /* result */
 .health { display: flex; gap: 16px; align-items: center; padding: 18px 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid; }
